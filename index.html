@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+
+<title>Club d'Échecs de Saint-André</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+body{
+margin:0;
+font-family:Inter;
+background:#0b1120;
+color:white;
+}
+
+header{
+background:linear-gradient(90deg,#020617,#1e3a8a);
+padding:18px;
+box-shadow:0 10px 25px rgba(0,0,0,.6);
+}
+
+.logoBox{
+display:flex;
+justify-content:center;
+align-items:center;
+gap:14px;
+}
+
+.logo{
+width:56px;
+height:56px;
+}
+
+.clubName{
+font-weight:800;
+letter-spacing:2px;
+font-size:18px;
+}
+
+.clubCity{
+color:#fbbf24;
+font-size:13px;
+font-weight:600;
+}
+
+.container{
+max-width:900px;
+margin:auto;
+padding:12px;
+}
+
+.card{
+background:#1e293b;
+border-radius:16px;
+padding:16px;
+margin-bottom:14px;
+box-shadow:0 10px 25px rgba(0,0,0,.4);
+}
+
+input,select,button{
+width:100%;
+padding:12px;
+border-radius:12px;
+border:none;
+margin-top:8px;
+font-size:15px;
+}
+
+button{
+background:#2563eb;
+color:white;
+font-weight:600;
+}
+
+button:hover{
+background:#1d4ed8;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+}
+
+td,th{
+padding:10px;
+border-bottom:1px solid #334155;
+}
+
+.actionBtn{
+padding:6px 10px;
+border-radius:8px;
+border:none;
+margin-right:4px;
+cursor:pointer;
+}
+
+.editBtn{
+background:#fbbf24;
+color:black;
+}
+
+.deleteBtn{
+background:#ef4444;
+color:white;
+}
+
+.badge{
+font-size:10px;
+padding:4px 6px;
+border-radius:6px;
+margin-left:4px;
+}
+
+.leader{background:gold;color:black}
+.veteran{background:#9333ea}
+.streak{background:#fb923c}
+.elite{background:#22c55e}
+
+.podium{
+display:flex;
+gap:8px;
+justify-content:center;
+}
+
+.gold{background:#fbbf24;color:black;padding:10px;border-radius:10px}
+.silver{background:#d1d5db;color:black;padding:10px;border-radius:10px}
+.bronze{background:#b45309;padding:10px;border-radius:10px}
+
+.profile{
+position:fixed;
+top:0;
+left:0;
+right:0;
+bottom:0;
+background:#020617;
+padding:20px;
+display:none;
+overflow:auto;
+}
+
+.history{
+max-height:200px;
+overflow:auto;
+font-size:13px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<div class="logoBox">
+
+<svg class="logo" viewBox="0 0 100 100">
+<circle cx="50" cy="50" r="46" fill="#1e3a8a"/>
+<text x="50" y="64" text-anchor="middle" font-size="52" fill="#fbbf24">♞</text>
+</svg>
+
+<div>
+<div class="clubName">CLUB D'ÉCHECS</div>
+<div class="clubCity">SAINT-ANDRÉ</div>
+</div>
+
+</div>
+
+</header>
+
+<div class="container">
+
+<div class="card">
+
+<h3>Ajouter joueur</h3>
+
+<input id="prenom" placeholder="Prénom">
+<input id="nom" placeholder="Nom">
+
+<button onclick="addPlayer()">Ajouter</button>
+
+</div>
+
+<div class="card">
+
+<h3>Ajouter match</h3>
+
+<label>♔ Joueur 1</label>
+<select id="p1"></select>
+
+<label>♚ Joueur 2</label>
+<select id="p2"></select>
+
+<select id="result">
+<option value="1">Victoire joueur 1</option>
+<option value="2">Victoire joueur 2</option>
+<option value="draw">Pat</option>
+</select>
+
+<button onclick="addMatch()">Valider le match</button>
+
+</div>
+
+<div class="card">
+
+<h3>🏆 Podium</h3>
+
+<div class="podium" id="podium"></div>
+
+</div>
+
+<div class="card">
+
+<h3>Classement</h3>
+
+<input id="search" placeholder="Rechercher joueur..." oninput="render()">
+
+<table>
+
+<thead>
+<tr>
+<th>#</th>
+<th>Joueur</th>
+<th>ELO</th>
+<th>Actions</th>
+</tr>
+</thead>
+
+<tbody id="ranking"></tbody>
+
+</table>
+
+</div>
+
+<div class="card">
+
+<h3>Historique des matchs</h3>
+
+<div id="history" class="history"></div>
+
+</div>
+
+</div>
+
+<div id="profile" class="profile">
+
+<button onclick="closeProfile()">Retour</button>
+
+<h2 id="profileName"></h2>
+
+<canvas id="chart"></canvas>
+
+<div id="profileStats"></div>
+
+</div>
+
+<script>
+
+let players=JSON.parse(localStorage.getItem("players"))||[];
+let matches=JSON.parse(localStorage.getItem("matches"))||[];
+
+function save(){
+
+localStorage.setItem("players",JSON.stringify(players));
+localStorage.setItem("matches",JSON.stringify(matches));
+
+}
+
+function fullName(p){
+
+return (p.nom+" "+p.prenom).toUpperCase();
+
+}
+
+function addPlayer(){
+
+let prenom=document.getElementById("prenom").value.trim();
+let nom=document.getElementById("nom").value.trim();
+
+if(!prenom||!nom)return;
+
+players.push({
+
+id:Date.now(),
+prenom,
+nom,
+elo:50,
+wins:0,
+games:0,
+history:[50]
+
+});
+
+save();
+render();
+
+}
+
+function editPlayer(id){
+
+let p=players.find(p=>p.id==id);
+
+let newPrenom=prompt("Prénom :",p.prenom);
+let newNom=prompt("Nom :",p.nom);
+
+if(newPrenom&&newNom){
+
+p.prenom=newPrenom;
+p.nom=newNom;
+
+save();
+render();
+
+}
+
+}
+
+function deletePlayer(id){
+
+if(confirm("Supprimer ce joueur ?")){
+
+players=players.filter(p=>p.id!=id);
+
+save();
+render();
+
+}
+
+}
+
+function addMatch(){
+
+let id1=document.getElementById("p1").value;
+let id2=document.getElementById("p2").value;
+
+if(id1===id2)return;
+
+let p1=players.find(p=>p.id==id1);
+let p2=players.find(p=>p.id==id2);
+
+p1.games++;
+p2.games++;
+
+let r=document.getElementById("result").value;
+
+if(r=="1"){
+p1.elo+=15;
+p2.elo-=5;
+p1.wins++;
+}
+
+if(r=="2"){
+p2.elo+=15;
+p1.elo-=5;
+p2.wins++;
+}
+
+if(r=="draw"){
+p1.elo+=5;
+p2.elo+=5;
+}
+
+p1.history.push(p1.elo);
+p2.history.push(p2.elo);
+
+matches.unshift(fullName(p1)+" vs "+fullName(p2));
+
+save();
+render();
+
+}
+
+function badge(p,i){
+
+let b="";
+
+if(i==0)b+="<span class='badge leader'>👑</span>";
+if(p.games>=10)b+="<span class='badge veteran'>🎯</span>";
+if(p.wins>=5)b+="<span class='badge streak'>🔥</span>";
+if(p.elo>=100)b+="<span class='badge elite'>💎</span>";
+
+return b;
+
+}
+
+function render(){
+
+players.sort((a,b)=>b.elo-a.elo);
+
+let search=document.getElementById("search").value.toLowerCase();
+
+ranking.innerHTML=players
+.filter(p=>fullName(p).toLowerCase().includes(search))
+.map((p,i)=>`
+
+<tr onclick="openProfile(${players.indexOf(p)})">
+
+<td>${i+1}</td>
+
+<td>${fullName(p)} ${badge(p,i)}</td>
+
+<td>${p.elo}</td>
+
+<td>
+
+<button class="actionBtn editBtn" onclick="event.stopPropagation();editPlayer(${p.id})">✏️</button>
+
+<button class="actionBtn deleteBtn" onclick="event.stopPropagation();deletePlayer(${p.id})">🗑</button>
+
+</td>
+
+</tr>
+
+`).join("");
+
+let pod=players.slice(0,3).map((p,i)=>{
+
+let c=["gold","silver","bronze"][i];
+
+return `<div class="${c}">${fullName(p)}<br>${p.elo}</div>`;
+
+}).join("");
+
+podium.innerHTML=pod;
+
+history.innerHTML=matches.map(m=>"<div>"+m+"</div>").join("");
+
+let options=players
+.slice()
+.sort((a,b)=>a.nom.localeCompare(b.nom))
+.map(p=>`<option value="${p.id}">${fullName(p)}</option>`).join("");
+
+p1.innerHTML=options;
+p2.innerHTML=options;
+
+}
+
+function openProfile(i){
+
+let p=players[i];
+
+profile.style.display="block";
+
+profileName.innerText=fullName(p);
+
+profileStats.innerHTML="ELO : "+p.elo+"<br>Matchs : "+p.games+"<br>Victoires : "+p.wins;
+
+new Chart(chart,{
+type:'line',
+data:{
+labels:p.history.map((_,i)=>i),
+datasets:[{
+label:'ELO',
+data:p.history,
+borderColor:'#3b82f6'
+}]
+}
+});
+
+}
+
+function closeProfile(){
+profile.style.display="none";
+}
+
+render();
+
+</script>
+
+</body>
+</html>
